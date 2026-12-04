@@ -1,0 +1,12 @@
+# normalise line endings (Windows / Linux)
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.csv -text
+*.ipynb text eol=lf
+# binary files
+*.xlsx binary
+*.png binary
+*.pdf binary

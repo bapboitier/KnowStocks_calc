@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "knowstocks-calc"
+version = "1.0.0"
+description = "Knowledge stocks received by country-sectors through intermediate inputs, capital, FDI and patent citations (ENTICE WP3 T3.4)"
+readme = "README.md"
+license = {text = "PolyForm-Noncommercial-1.0.0"}
+authors = [
+    {name = "Baptiste Boitier"}, {name = "Pierre Le Mouël"}, {name = "Emma Lahaye"},
+    {name = "Yanis Sabi"}, {name = "Oscar Stemmelin"}, {name = "Cristian Carp"},
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pandas==3.0.2",
+    "numpy==2.1.1",
+    "scipy==1.18.1",
+    "openpyxl==3.1.5",
+    "pyyaml>=6.0",
+    "mariopy==1.3.1",     # MRIO parsing (EXIOBASE, FIGARO, OECD ICIO, GTAP)
+    "harpy3==0.3.1",      # FDI .har file
+]
+
+[project.optional-dependencies]
+notebooks = ["matplotlib==3.11.1", "ipykernel==7.3.0"]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["knowledge_stocks"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
