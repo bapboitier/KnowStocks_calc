@@ -28,8 +28,8 @@ BASE_YEARS = {
     "EXIOBASE": (1995, 2022), "FIGARO": (2010, 2022), "OECD_ICIO": (1995, 2022), "GTAP": (1995, 2022),
     "CAPITAL": (1995, 2020), "FDI": (1995, 2022), "Patents_Citation": (1995, 2022),
 }
-# FDI and patent citations have static weights (one FDI cross-section; citing cohorts 2012-2017 and 2018-2023): they are
-# applied to the R&D stocks of every year, as in ENTICE_estimation
+# FDI and patent citations have static weights (one FDI cross-section; citing cohorts 2012-2017 and 2018-2023 summed): they
+# are applied to the R&D stocks of every year
 FDI_METRICS = {"outwards": ["rd_dir_fdips"], "inwards": ["rd_dir_fdips_inwards"],
                "both": ["rd_dir_fdips", "rd_dir_fdips_inwards"]}
 STEPS = ("metrics", "aggregate", "panel")
@@ -70,7 +70,6 @@ class Config:
     rd_stock: dict
     exio_version: str
     capital_exio_version: str
-    capital_direct: str
     kbar_delete_after_use: bool
     fdi_direction: str
     fdi_exclude_domestic: bool
@@ -150,9 +149,6 @@ def build_config(raw: dict, root: Path = REPO_ROOT, source: Path | None = None) 
     fdi_direction = raw.get("fdi_direction", "both")
     if fdi_direction not in FDI_METRICS:
         raise ValueError(f"fdi_direction must be 'outwards', 'inwards' or 'both', got {fdi_direction!r}")
-    capital_direct = raw.get("capital_direct", "flows")
-    if capital_direct not in ("flows", "coefficients"):
-        raise ValueError(f"capital_direct must be 'flows' or 'coefficients', got {capital_direct!r}")
 
     available = FDI_METRICS[fdi_direction] if base == "FDI" else METRICS_BY_BASE[base]
     metrics = raw.get("metrics", "ALL")
@@ -201,7 +197,7 @@ def build_config(raw: dict, root: Path = REPO_ROOT, source: Path | None = None) 
         base=base, years=years, metrics=metrics, steps=steps, rd_unit=rd_unit, dimension=dimension,
         techs=tech_specs(raw.get("techs") or []) if dimension == "c_s_t" else {},
         rd_stock=rd_stock, exio_version=str(raw.get("exio_version", "3.11.2")),
-        capital_exio_version=str(raw.get("capital_exio_version", "3.8.2")), capital_direct=capital_direct,
+        capital_exio_version=str(raw.get("capital_exio_version", "3.8.2")),
         kbar_delete_after_use=bool(raw.get("kbar_delete_after_use", True)), fdi_direction=fdi_direction,
         fdi_exclude_domestic=bool(raw.get("fdi_exclude_domestic", True)),
         output_type=output_type, paths=paths,

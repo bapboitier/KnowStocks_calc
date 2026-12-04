@@ -49,13 +49,6 @@ def test_capital_metrics(economy):
     close(m["rd_embod_investment_CAPITAL"], E @ ev.L.values @ ev.Kbar.values)
 
 
-def test_capital_direct_coefficients_option(economy):
-    """The former version (e_hat K = e_hat Kbar / x) is still available for comparisons."""
-    ev = economy
-    m = compute_capital_metrics(ev.db, ev.ext, ev.Kbar, ["rd_dir_CAPITAL"], direct="coefficients")
-    close(m["rd_dir_CAPITAL"], np.diag(ev.e.values) @ (ev.Kbar.values / ev.x.values[None, :]))
-
-
 def test_capital_direct_does_not_depend_on_user_output(economy):
     """Doubling the output of a user, with the same capital, must not change the knowledge it receives."""
     ev = economy

@@ -5,8 +5,6 @@ coefficients, A the technical coefficients, e = S / x the R&D intensity of the p
   rd_dir_CAPITAL              = e_hat Kbar                 direct R&D content of the capital used up
   rd_embod_CAPITAL            = e_hat (I - A - K)^-1 Kbar  capital endogenised: intermediate AND capital supply chains
   rd_embod_investment_CAPITAL = e_hat (I - A)^-1 Kbar      intermediate supply chains only, capital as the last link
-With capital_direct = "coefficients", rd_dir_CAPITAL = e_hat K (former ENTICE_estimation version, R&D per unit of output of
-the user): kept only to compare with former results.
 """
 from __future__ import annotations
 
@@ -85,8 +83,7 @@ def load_kbar_for_year(cfg, year: int, files: dict) -> pd.DataFrame:
     return df.T.groupby(level=["Region", "Level", "Item"]).sum().T
 
 
-def compute_capital_metrics(db, extended_db, kbar: pd.DataFrame, metrics_wanted, cache: dict | None = None,
-                            direct: str = "flows") -> dict[str, pd.DataFrame]:
+def compute_capital_metrics(db, extended_db, kbar: pd.DataFrame, metrics_wanted, cache: dict | None = None) -> dict[str, pd.DataFrame]:
     """Capital metrics of one year. db: aggregated mario database (uses .X, .z); extended_db: the same with the R&D
     satellite accounts (uses .e, .w); kbar: capital flows in the working classification. cache: matrices that do not
     depend on the R&D stock, shared between technologies."""
@@ -110,5 +107,5 @@ def compute_capital_metrics(db, extended_db, kbar: pd.DataFrame, metrics_wanted,
         L = cache["w"] if "w" in cache else extended_db.w                       # (I - A)^-1
         results["rd_embod_investment_CAPITAL"] = L.multiply(e_rd, axis=0) @ Kbar
     if "rd_dir_CAPITAL" in metrics_wanted:
-        results["rd_dir_CAPITAL"] = (Kbar if direct == "flows" else K).multiply(e_rd, axis=0)
+        results["rd_dir_CAPITAL"] = Kbar.multiply(e_rd, axis=0)
     return results

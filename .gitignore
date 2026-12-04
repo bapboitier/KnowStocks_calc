@@ -1,6 +1,7 @@
 # outputs and raw databases (large, rebuilt by the programs or downloaded)
 output/*
 !output/.gitkeep
+output_*/
 input/raw/*
 !input/raw/.gitkeep
 
@@ -14,7 +15,6 @@ input/raw/*
 !tests/**/*.csv
 
 # temporary files
-readme_test.xlsx
 ~$*
 *.tmp
 

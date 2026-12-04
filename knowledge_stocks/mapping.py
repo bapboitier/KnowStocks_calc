@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-# file names inside mapping/<BASE>/ (the column names inside the files are those of the original ENTICE files)
+# file names inside mapping/<BASE>/ 
 FILES = {
     "base_to_common": "base_to_common.xlsx",
     "rd_to_common": "rd_to_common.xlsx",

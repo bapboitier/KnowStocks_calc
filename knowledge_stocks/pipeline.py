@@ -109,8 +109,7 @@ def run_metrics(cfg, save: bool = True) -> dict:
                 if label != first:
                     metrics.pop("z_CI", None)   # Z does not depend on the technology: written once
                 if wanted_cap:
-                    metrics.update(capital.compute_capital_metrics(db, ext, kbar, wanted_cap, cache=shared,
-                                                                   direct=cfg.capital_direct))
+                    metrics.update(capital.compute_capital_metrics(db, ext, kbar, wanted_cap, cache=shared))
                 write(metrics, year, label)
                 print(f"  {base} {year}{_tag(label)}: {list(metrics)}")
 

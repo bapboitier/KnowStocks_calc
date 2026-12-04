@@ -1,6 +1,6 @@
-"""Compares the CSV files of two output folders (e.g. ENTICE_estimation/output/matrices/SRDQ_c_s/EXIOBASE and
-KnowStocks_calc/output/matrices/SRDQ_c_s/EXIOBASE), or two files. Used to check that a new version of the code gives the
-same results as a validated one (non-regression).
+"""Compares the CSV files of two output folders (e.g. a validated copy of output/matrices/SRDQ_c_s/EXIOBASE and a new run
+of the same folder), or two files. Used to check that a change in the code or the settings gives the expected results
+(non-regression).
 
 Usage
   python tools/compare_outputs.py <reference folder or file> <new folder or file> [--rtol 1e-9] [--atol 1e-6]
@@ -8,8 +8,6 @@ Usage
 For every file of the reference found in the new folder (same relative path), it reports the largest absolute and
 relative differences on the common rows / columns, and the rows / columns present on one side only. Exit code 1 if a
 difference exceeds the tolerance.
-Expected difference: rd_dir_CAPITAL, if the new run uses capital_direct = flows (set capital_direct: coefficients to
-reproduce the former version), and the CAPITAL metrics if capital_exio_version differs from the version used before.
 """
 import argparse
 import sys
