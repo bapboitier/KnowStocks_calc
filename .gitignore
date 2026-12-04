@@ -1,0 +1,29 @@
+# outputs and raw databases (large, rebuilt by the programs or downloaded)
+output/*
+!output/.gitkeep
+input/raw/*
+!input/raw/.gitkeep
+
+# large or third-party data files copied by mistake elsewhere in the repository
+*.zip
+*.har
+*.mat
+*.parquet
+*.csv
+!input/R&D/*.csv
+!tests/**/*.csv
+
+# temporary files
+readme_test.xlsx
+~$*
+*.tmp
+
+# Python / IDE
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+*.egg-info/
+.venv/
+.vscode/
+.idea/

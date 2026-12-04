@@ -1,0 +1,60 @@
+# KnowStocks_calc: settings read by every step (python -m knowledge_stocks, notebooks, tests).
+# Paths are relative to the folder of this file, unless they are absolute.
+# Any setting can be overridden on the command line (python -m knowledge_stocks --help).
+
+# ---------------------------------------------------------------------------------------------------------------------
+# What to compute
+# ---------------------------------------------------------------------------------------------------------------------
+base: EXIOBASE              # EXIOBASE, FIGARO, OECD_ICIO, GTAP, CAPITAL, FDI or Patents_Citation (one database per run)
+years: 1995-2022            # a range "1995-2022", a single year 2015, or a list [2010, 2015, 2020]
+                            # (years outside the coverage of the database are skipped with a warning)
+metrics: ALL                # ALL (every metric of the base) or a list, e.g. [rd_dir_CI, rd_embod_CI]
+steps: [metrics, aggregate, panel]
+                            # metrics   : knowledge matrices (and trade / production tables for the MRIO bases)
+                            # aggregate : common sector classification (_agg files)
+                            # panel     : knowledge panel by destination, total and 4 origin blocks
+
+# ---------------------------------------------------------------------------------------------------------------------
+# R&D data
+# ---------------------------------------------------------------------------------------------------------------------
+rd_unit: volume             # volume (RDQ files, constant 2020 prices -> SRDQ) or value (RDV files, current prices -> SRDV)
+dimension: c_s              # c_s (country x sector) or c_s_t (country x sector x technology, 2000-2021, manufacturing + J62_J63)
+techs: [TJ11, TJ07, TJ01]   # c_s_t only: codes or patterns ("TG*"), or a mapping {name: [codes]}; one computation pass each
+rd_stock:
+  first_year: 1995          # perpetual inventory method (c_s data; the c_s_t data use their own first / last years)
+  last_year: 2022
+  depreciation: 0.15
+  max_growth: 0.10          # growth rate of the initial stock, bounded between 0 and this value
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Options of the channels
+# ---------------------------------------------------------------------------------------------------------------------
+exio_version: "3.11.2"      # EXIOBASE version for the intermediate-consumption metrics
+capital_exio_version: "3.8.2"
+                            # EXIOBASE version used with the capital matrices Kbar (only published for 3.8.2)
+capital_direct: flows       # rd_dir_CAPITAL = e_hat @ Kbar ("flows", as the other metrics) or
+                            # e_hat @ Kbar / x ("coefficients": former ENTICE_estimation version, kept only for comparisons)
+kbar_delete_after_use: true # Kbar files downloaded by the program are deleted after use (files already present are kept)
+fdi_direction: both         # outwards (rd_dir_fdips), inwards (rd_dir_fdips_inwards) or both
+fdi_exclude_domestic: true  # inwards: drop the positions investor == host
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Outputs
+# ---------------------------------------------------------------------------------------------------------------------
+output_type: [matrix, vector]   # matrix (origin x destination) and / or vector (total received by each destination)
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Folders and raw files (relative to this file)
+# ---------------------------------------------------------------------------------------------------------------------
+paths:
+  rd: input/R&D             # RDQ_c_s.csv, RDV_c_s.csv, RDQ_c_s_t.csv, RDV_c_s_t.csv
+  raw: input/raw            # raw databases (not tracked by git)
+  mapping: mapping
+  output: output            # matrices/ and know_panels/ are written here
+raw_files:                  # relative to paths.raw; {year} is filled in automatically
+  download: data_{base}     # temporary folder for EXIOBASE / FIGARO downloads (deleted after each year)
+  oecd_icio: data_OECD_ICIO/{period}/{year}.csv   # {period} = 1995-2000_EXT, 2001-2005_EXT, ..., 2016-2022_EXT
+  gtap: V12APOW/V12APOW_MRIO_{year}/
+  kbar: all_kbar/Kbar_exio_v3_8_2_{year}_cfc_pxi.mat
+  fdi: data_FDI/fdi_158_65.har
+  citations: data_Patents_Citation/Fractional_Citations_6_yearlyCohorts_Of_CitingFam_backward_2012-2023.prefiltered.csv
