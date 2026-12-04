@@ -27,7 +27,6 @@ def main(argv=None):
     p.add_argument("--dimension", choices=["c_s", "c_s_t"])
     p.add_argument("--techs", nargs="+")
     p.add_argument("--fdi-direction", choices=["outwards", "inwards", "both"])
-    p.add_argument("--capital-direct", choices=["flows", "coefficients"])
     p.add_argument("--capital-exio-version", help='EXIOBASE version used with Kbar (default "3.8.2" in config.yaml)')
     p.add_argument("--output", help="output folder (default: paths.output of config.yaml), e.g. output_test to keep the "
                                     "current results")
@@ -48,8 +47,7 @@ def main(argv=None):
 
     metrics = a.metrics[0] if a.metrics == ["ALL"] else a.metrics
     cfg = load_config(a.config, base=a.base, years=a.years, metrics=metrics, steps=a.steps, rd_unit=a.rd_unit,
-                      dimension=a.dimension, techs=a.techs, fdi_direction=a.fdi_direction,
-                      capital_direct=a.capital_direct, capital_exio_version=a.capital_exio_version)
+                      dimension=a.dimension, techs=a.techs, fdi_direction=a.fdi_direction, capital_exio_version=a.capital_exio_version)
     if a.output:
         cfg.paths["output"] = Path(a.output).resolve()
     print(f"output folder: {cfg.paths['output']}")

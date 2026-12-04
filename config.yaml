@@ -32,8 +32,6 @@ rd_stock:
 exio_version: "3.11.2"      # EXIOBASE version for the intermediate-consumption metrics
 capital_exio_version: "3.8.2"
                             # EXIOBASE version used with the capital matrices Kbar (only published for 3.8.2)
-capital_direct: flows       # rd_dir_CAPITAL = e_hat @ Kbar ("flows", as the other metrics) or
-                            # e_hat @ Kbar / x ("coefficients": former ENTICE_estimation version, kept only for comparisons)
 kbar_delete_after_use: true # Kbar files downloaded by the program are deleted after use (files already present are kept)
 fdi_direction: both         # outwards (rd_dir_fdips), inwards (rd_dir_fdips_inwards) or both
 fdi_exclude_domestic: true  # inwards: drop the positions investor == host

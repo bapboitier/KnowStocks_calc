@@ -5,8 +5,8 @@ The rest of the world and sectors without correspondence are dropped; each colum
 Rows carry an extra "Year" level (Year, Region, Sector).
 
 The file distinguishes two cohorts of citing patent families (column time_cohort_citing_fam: 2012-2017 and 2018-2023):
-they are summed, so that the citation weights are static (as in ENTICE_estimation) and applied to the R&D stocks of every
-year. Time-varying weights by cohort were tested and dropped: they create a level break in 2018.
+they are summed, so that the citation weights are static and applied to the R&D stocks of every year (weights by cohort
+would create a level break in 2018).
 """
 from __future__ import annotations
 

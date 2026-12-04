@@ -38,7 +38,7 @@ def oecd_period(year: int) -> str:
 
 
 def gtap_period(year: int) -> int:
-    """GTAP period whose input-output structure is used for `year` (same rule as ENTICE_estimation)."""
+    """GTAP period whose input-output structure is used for `year` (nearest period, the earlier one in case of a tie)."""
     for upper, period in ((2005, 2004), (2009, 2007), (2012, 2011), (2015, 2014), (2018, 2017), (2021, 2019)):
         if year <= upper:
             return period

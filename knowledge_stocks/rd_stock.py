@@ -9,7 +9,7 @@ import pandas as pd
 
 from .mapping import load_mapping
 
-# R&D files of input/R&D/ (made by prep/build_rd_files.py)
+# R&D files of input/R&D/
 RD_FILES = {
     "volume_c_s": {"file": "RDQ_c_s.csv", "sep": ";", "col": "rd_value_volume_M€"},
     "volume_c_s_t": {"file": "RDQ_c_s_t.csv", "sep": ",", "col": None},

@@ -17,7 +17,7 @@ import pandas as pd
 
 from .io import PHYSICAL, read_matrix, to_region_sector
 
-# metrics decomposed for each base (same columns as ENTICE_estimation, in the same order)
+# metrics decomposed for each base (columns of the knowledge panel, in this order)
 PANEL_METRICS = {
     "EXIOBASE": ["rd_dir_CI", "rd_embod_CI"], "FIGARO": ["rd_dir_CI", "rd_embod_CI"],
     "OECD_ICIO": ["rd_dir_CI", "rd_embod_CI"], "GTAP": ["rd_dir_CI", "rd_embod_CI"],
