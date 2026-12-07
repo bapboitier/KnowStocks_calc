@@ -139,3 +139,26 @@ def test_citation_shares_sum_cohorts():
     shares = citation_shares(raw, {"20": "C20"}, {"FR": "FR", "DE": "DE"}, 2015)
     close(shares.loc[(2015, "FR", "C20"), ("FR", "C20")], 4 / 6)
     close(shares[("FR", "C20")].sum(), 1)
+
+
+def test_read_citations_filters_zip(tmp_path):
+    """The Zenodo zip is read directly: only the cohorts 2012-2017 and 2018-2023 are kept, records with country code 97
+    or a NtAv value are dropped, and the technology flags are summed."""
+    import zipfile
+    from knowledge_stocks.citation import read_citations
+
+    rows = []
+    for cohort in ["2000_2005", "2006_2011", "2012-2017", "2018-2023"]:
+        for cited, green in [("FR", "1"), ("FR", "0"), ("97", "0")]:
+            rows.append([cohort, cited, "20", green, "US", "26.1", "1.5"])
+    rows.append(["2012-2017", "DE", "NtAv", "0", "US", "26.1", "2.0"])
+    raw = pd.DataFrame(rows, columns=["time_cohort_citing_fam", "Cited_Inv_Country", "Cited_nace2_code",
+                                      "Cited_has_Green", "Citing_Inv_Country", "Citing_nace2_code", "fr_nr_citations"])
+    raw.to_csv(tmp_path / "data.csv", index=False)
+    with zipfile.ZipFile(tmp_path / "cit.zip", "w") as z:
+        z.write(tmp_path / "data.csv", "Fractional_Citations_6_yearlyCohorts_Of_CitingFam.csv")
+    out = read_citations(tmp_path / "cit.zip", chunksize=3)
+    assert sorted(out["time_cohort_citing_fam"].unique()) == ["2012-2017", "2018-2023"]
+    assert set(out["Cited_Inv_Country"]) == {"FR"}
+    close(out["fr_nr_citations"].sum(), 2 * 2 * 1.5)        # 2 cohorts x 2 technology flags x 1.5
+    assert len(out) == 2                                     # flags summed: one row per cohort

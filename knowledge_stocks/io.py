@@ -6,6 +6,8 @@ each destination) is the sum over the rows. Files use ";" as separator.
 from __future__ import annotations
 
 import os
+import time
+import urllib.request
 from pathlib import Path
 
 import pandas as pd
@@ -59,3 +61,20 @@ def to_region_sector(m: pd.DataFrame, metric: str) -> pd.DataFrame:
     m.index.names = ["Region", "Sector"]
     m.columns.names = ["Region", "Sector"]
     return m
+
+
+def download_file(url: str, path, attempts: int = 3, label: str = "file"):
+    """Downloads `url` to `path` (written under a .part name first, so that a failed download leaves nothing)."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    part = str(path) + ".part"
+    for k in range(1, attempts + 1):
+        try:
+            urllib.request.urlretrieve(url, part)
+            os.replace(part, path)
+            return
+        except Exception as exc:
+            if os.path.exists(part):
+                os.remove(part)
+            if k == attempts:
+                raise RuntimeError(f"{label} download failed ({url}): {exc}") from exc
+            time.sleep(3 * k)
