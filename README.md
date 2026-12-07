@@ -79,7 +79,11 @@ put them in `input/raw/` as follows (paths set by `raw_files` in `config.yaml`).
 | OECD ICIO | manual (free; the OECD server refuses automated downloads): 2025 edition, extended version, zips `1995-2000_EXT`, `2001-2005_EXT`, `2006-2010_EXT`, `2011-2015_EXT`, `2016-2022_EXT` from https://www.oecd.org/en/data/datasets/inter-country-input-output-tables.html, each unzipped in its own folder | `input/raw/data_OECD_ICIO/<period>/<year>.csv`, e.g. `1995-2000_EXT/1995.csv` |
 | GTAP | proprietary (GTAP licence, not redistributable): copy the GTAP-Power MRIO files of each period (`GSDF.csv`, `GSDFEMI.csv`, `GSDFNRG.csv`, `GSDFSRCxDST.csv`, `GSDFXTAX.csv`) | `input/raw/data_GTAP/V12APOW_MRIO_<period>/`, `<period>` = 2004, 2007, 2011, 2014, 2017, 2019, 2023 |
 | FDI | manual: WTO trilateral FDI database, https://www.wto.org/english/res_e/reser_e/fdi_158_65.zip (unzip the `.har` file) | `input/raw/data_FDI/fdi_158_65.har` |
-| Patent citations | not public: the data are available on request from the authors | `input/raw/data_Patents_Citation/Fractional_Citations_6_yearlyCohorts_Of_CitingFam_backward_2012-2023.prefiltered.csv` |
+| Patent citations | TWINRD D2.1 knowledge-flow indicators (UNU-MERIT, 2025, CC BY 4.0), file `Fractional_Citations_6_yearlyCohorts_Of_CitingFam.zip`, downloaded automatically from Zenodo record 15796025 when missing (https://zenodo.org/records/15796025); read directly from the zip and filtered by the program (see below) | `input/raw/data_Patents_Citation/Fractional_Citations_6_yearlyCohorts_Of_CitingFam.zip` |
+
+Patent citations: when reading the zip, `knowledge_stocks/citation.py` keeps the cohorts of citing patent families
+2012–2017 and 2018–2023, and drops the records with an invalid country code (`97`) or at least one `NtAv` (not
+available) value; the citations are then summed over the technology flags and the two cohorts.
 
 R&D files (`input/R&D/`), from an updated version of the TWINRD R&D data set (Seureco, 2025, Zenodo,
 doi:10.5281/zenodo.15776918; the updated version will be available online soon):

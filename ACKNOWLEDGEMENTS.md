@@ -8,7 +8,7 @@ Environment). Views and opinions expressed are those of the author(s) only and d
 European Union or of the European Climate, Infrastructure and Environment Executive Agency (CINEA). Neither the
 European Union nor the granting authority can be held responsible for them.
 
-We thank the ENTICE partners for their comments and the authors of the patent-citation data for sharing them.
+We thank the ENTICE partners for their comments.
 
 ## Data
 
@@ -24,7 +24,7 @@ their providers:
 | OECD Inter-Country Input-Output tables, 2025 edition (extended version) | intermediate-consumption metrics | OECD (2025), Inter-Country Input-Output (ICIO) tables, https://www.oecd.org/en/data/datasets/inter-country-input-output-tables.html |
 | GTAP Data Base, version 12 (MRIO) | intermediate-consumption metrics | Center for Global Trade Analysis, Purdue University, GTAP Data Base (licence required). |
 | Trilateral FDI database (fdi_158_65) | FDI metrics | World Trade Organization, https://www.wto.org/english/res_e/reser_e/fdi_158_65.zip |
-| Fractional patent citations, cohorts of citing families 2012–2017 and 2018–2023 | patent-citation metric | Provided by their authors; available on request from the authors. |
+| Fractional patent citations, cohorts of citing families 2012–2017 and 2018–2023 | patent-citation metric | UNU-MERIT (2025). TWINRD D2.1 Third dataset (knowledge flow indicators), version v1 [data set]. Zenodo, doi:10.5281/zenodo.15796025 (CC BY 4.0; TWINRD project, Horizon Europe grant agreement No 101132170); file Fractional_Citations_6_yearlyCohorts_Of_CitingFam (cohorts 2012–2017 and 2018–2023; invalid country codes and records with missing values removed by the program). |
 | R&D expenditure by country and NACE sector, 1995–2022 (total) and by technology, 2000–2021 | R&D stocks (`input/R&D/`) | Updated version of: Seureco (2025). TWINRD D2.2 – R&D Data by NACE Sector for 37 Digital and Green Technologies (version 1.0) [data set]. Zenodo, doi:10.5281/zenodo.15776918 (CC BY 4.0; TWINRD project, Horizon Europe grant agreement No 101132170; sources Eurostat, PREDICT, OECD and OECD STAN, completed by Seureco). The updated version used here will be available online soon. |
 
 ## Software

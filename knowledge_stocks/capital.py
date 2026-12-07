@@ -9,12 +9,11 @@ coefficients, A the technical coefficients, e = S / x the R&D intensity of the p
 from __future__ import annotations
 
 import os
-import time
-import urllib.request
 
 import numpy as np
 import pandas as pd
 
+from .io import download_file
 from .mapping import load_mapping
 
 CAPITAL_METRICS = {"rd_embod_CAPITAL", "rd_dir_CAPITAL", "rd_embod_investment_CAPITAL"}
@@ -22,21 +21,8 @@ KBAR_URL = "https://zenodo.org/api/records/7073276/files/{name}/content"
 
 
 def download_kbar(path, attempts: int = 3):
-    """Downloads one Kbar file from Zenodo (written under a .part name first, so that a failed download leaves nothing)."""
-    url = KBAR_URL.format(name=os.path.basename(path))
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    part = str(path) + ".part"
-    for k in range(1, attempts + 1):
-        try:
-            urllib.request.urlretrieve(url, part)
-            os.replace(part, path)
-            return
-        except Exception as exc:
-            if os.path.exists(part):
-                os.remove(part)
-            if k == attempts:
-                raise RuntimeError(f"Kbar download failed ({url}): {exc}") from exc
-            time.sleep(3 * k)
+    """Downloads one Kbar file from Zenodo."""
+    download_file(KBAR_URL.format(name=os.path.basename(path)), path, attempts, label="Kbar")
 
 
 def load_kbar_for_year(cfg, year: int, files: dict) -> pd.DataFrame:

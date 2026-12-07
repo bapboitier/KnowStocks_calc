@@ -55,4 +55,4 @@ raw_files:                  # relative to paths.raw; {year} is filled in automat
   gtap: data_GTAP/V12APOW_MRIO_{year}/
   kbar: all_kbar/Kbar_exio_v3_8_2_{year}_cfc_pxi.mat
   fdi: data_FDI/fdi_158_65.har
-  citations: data_Patents_Citation/Fractional_Citations_6_yearlyCohorts_Of_CitingFam_backward_2012-2023.prefiltered.csv
+  citations: data_Patents_Citation/Fractional_Citations_6_yearlyCohorts_Of_CitingFam.zip   # Zenodo 15796025, downloaded if missing
