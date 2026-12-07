@@ -1,82 +1,125 @@
-"""Builds the R&D c_s files 1995-2022 from the two Eurostat PREDICT files (value, M euros, current prices):
+"""Builds the R&D files of input/R&D/ used by KnowStocks_calc.
 
-    56S : 20250816_BERD_from_EUROSTAT_PREDICT_56S_AVG_1_Year_FINAL_A518_AJ592_full.csv  (56 sectors of the project nomenclature)
-    25S : 20250716_BERD_from_EUROSTAT_PREDICT_25S_completed_by_PATENTS_..._FINAL_C508_AJ533.csv  (25 manufacturing sectors + J62)
+Inputs (this folder):
+    20250816_BERD_from_EUROSTAT_PREDICT_56S_AVG_1_Year_FINAL_A518_AJ592.csv
+        R&D expenditure (BERD) in value, M euros at current prices, 45 countries x 56 sectors, 1995-2022
+        (TWINRD data, Eurostat PREDICT completed; not redistributed, see README)
+    WorldBank_GDPDeflator_1995-2025.csv
+        GDP deflator by country (national currency, base year varying by country):
+        World Bank WDI NY.GDP.DEFL.ZS, and IMF WEO for Taiwan (column "source")
+    ../input/R&D/RDV_c_s_t.csv
+        R&D by technology in value (kept as it is)
 
-Outputs (input/R&D/), same format as the "RDV_c_s_old.csv" / "RDQ_c_s_old.csv" files of the project:
-    RDV_c_s.csv                    year,country_code,nace_code,rd_value_M€            (current prices, separator ",")   <- 56S
-    RDQ_c_s.csv                    year;country_code;nace_code;rd_value_volume_M€     (constant 2020 prices, separator ";")
-    RDV_c_s_25S.csv / RDQ_c_s_25S.csv                                                                                   <- 25S
+Price index:  pi(c, y) = deflator(c, y) / deflator(c, 2020)      (= 1 in 2020 for every country)
+Volume:       RDQ = RDV / pi                                      (M euros at constant 2020 prices)
 
-The source files only contain values. The volume is value / price index, with the index pi(country, year) taken from the existing
-"RDV_c_s_old.csv" and "RDQ_c_s_old.csv" (pi = RDV / RDQ: identical for every sector of a country-year, equal to 1 in 2020). A country
-without index (Taiwan: its volumes are 0 in the existing RDQ) gets a volume of 0, as in the existing file.
+Outputs (../input/R&D/), in the format read by knowledge_stocks/rd_stock.py:
+    RDV_c_s.csv      year,country_code,nace_code,rd_value_M€             (separator ",")
+    RDQ_c_s.csv      year;country_code;nace_code;rd_value_volume_M€      (separator ";")
+    RDQ_c_s_t.csv    VAR,2000Y1,...  (RDV_c_s_t.csv divided by the same price index; VAR prefix RDV_ -> RDQ_)
 
-Run:  python prep/build_rd_files.py   (from the repository folder)
+A country-year without deflator stops the script (no silent zero volume).
+
+Run (from the repository folder):
+    python prep_RD_files/build_rd_files.py           compares with the files of input/R&D/, writes nothing
+    python prep_RD_files/build_rd_files.py write     writes the three files in input/R&D/
 """
 import re
+import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from knowledge_stocks import load_config
-_cfg = load_config()
-RAW_DIR, RD_DIR = str(_cfg.paths["raw"]) + "/", str(_cfg.paths["rd"]) + "/"   # folders of config.yaml
-
-INPUT_DIR = Path(RAW_DIR)         # raw BERD files (input/data_raw/)
-OUT_DIR = Path(RD_DIR)           # the R&D files made here go to input/R&D/
-SUFFIX = ""
-SOURCES = {   # granularity -> (source file, suffix added to the output names)
-    "56S": ("20250816_BERD_from_EUROSTAT_PREDICT_56S_AVG_1_Year_FINAL_A518_AJ592_full.csv", ""),
-    "25S": ("20250716_BERD_from_EUROSTAT_PREDICT_25S_completed_by_PATENTS_avec_RD_1Y_et_BREV_3Y_FINAL_C508_AJ533.csv", "_25S"),
-}
-PRICE_INDEX_FILES = ("RDV_c_s_old.csv", "RDQ_c_s_old.csv")   # existing files giving the price index RDV / RDQ
+HERE = Path(__file__).resolve().parent
+RD_DIR = HERE.parent / "input" / "R&D"
+BERD_56S = HERE / "20250816_BERD_from_EUROSTAT_PREDICT_56S_AVG_1_Year_FINAL_A518_AJ592.csv"
+DEFLATOR = HERE / "WorldBank_GDPDeflator_1995-2025.csv"
+REF_YEAR = 2020
 COL_V, COL_Q = "rd_value_M€", "rd_value_volume_M€"
+KEY = ["year", "country_code", "nace_code"]
+WRITE = len(sys.argv) > 1 and sys.argv[1] == "write"
 
 
-def sector_name(code: str) -> str:
+def nace_code(code: str) -> str:
     """C10TC12 -> C10_C12 (the other codes are kept: C20, G4791, J62...)."""
     return re.sub(r"^([A-Z])(\d+)T[A-Z]?(\d+)$", r"\1\2_\1\3", code)
 
 
-# ---- price index pi(country, year) = RDV / RDQ of the existing c_s files ---------------------------------------------------
-v_old = pd.read_csv(OUT_DIR / PRICE_INDEX_FILES[0])
-q_old = pd.read_csv(OUT_DIR / PRICE_INDEX_FILES[1], sep=";")
-m = v_old.merge(q_old, on=["year", "country_code", "nace_code"])
-m = m[m[COL_Q] > 0]
-ratio = m[COL_V] / m[COL_Q]
-pi = ratio.groupby([m["country_code"], m["year"]]).median()
-print(f"indice de prix : {len(pi)} couples pays-année | écart max entre secteurs d'un même pays-année : "
-      f"{(ratio.groupby([m['country_code'], m['year']]).max() / ratio.groupby([m['country_code'], m['year']]).min() - 1).max():.1e}")
+# ---- price index -------------------------------------------------------------------------------------------------------
+defl = pd.read_csv(DEFLATOR)
+d = defl.pivot(index="country_code", columns="year", values="gdp_deflator")
+if REF_YEAR not in d.columns or d[REF_YEAR].isna().any():
+    raise SystemExit(f"deflator missing in {REF_YEAR} for {sorted(d.index[d.get(REF_YEAR).isna()])}")
+pi = d.div(d[REF_YEAR], axis=0).stack().rename("pi")          # (country_code, year) -> index, 2020 = 1
+pi.index.names = ["country_code", "year"]
 
-for granularity, (file, out_suffix) in SOURCES.items():
-    raw = pd.read_csv(INPUT_DIR / file, encoding="utf-8-sig")
-    df = raw.rename(columns={"YEAR": "year", "COUNTRYCODE": "country_code", "NACECODE": "nace_code", raw.columns[3]: COL_V})
-    df["nace_code"] = df["nace_code"].map(sector_name)
-    assert not df.duplicated(["year", "country_code", "nace_code"]).any(), "clés (année, pays, secteur) en double"
-    assert df[COL_V].notna().all() and (df[COL_V] >= 0).all(), "valeurs manquantes ou négatives"
+# ---- c_s files (56 sectors) ----------------------------------------------------------------------------------------------
+raw = pd.read_csv(BERD_56S, encoding="utf-8-sig")
+rdv = raw.rename(columns={"YEAR": "year", "COUNTRYCODE": "country_code", "NACECODE": "nace_code", raw.columns[3]: COL_V})
+rdv["nace_code"] = rdv["nace_code"].map(nace_code)
+assert not rdv.duplicated(KEY).any(), "duplicated (year, country, sector) keys"
+assert rdv[COL_V].notna().all() and (rdv[COL_V] >= 0).all(), "missing or negative values"
 
-    idx = pd.MultiIndex.from_frame(df[["country_code", "year"]])
-    df["pi"] = pi.reindex(idx).to_numpy()
-    no_index = sorted(df.loc[df["pi"].isna(), "country_code"].unique())
-    df[COL_Q] = (df[COL_V] / df["pi"]).fillna(0.0)
+idx = pd.MultiIndex.from_frame(rdv[["country_code", "year"]])
+p = pi.reindex(idx).to_numpy()
+missing = sorted(set(map(tuple, rdv.loc[np.isnan(p), ["country_code", "year"]].drop_duplicates().to_numpy())))
+if missing:
+    raise SystemExit(f"no deflator for {missing}")
+rdq = rdv[KEY].copy()
+rdq[COL_Q] = rdv[COL_V].to_numpy() / p
+print(f"c_s: {rdv['country_code'].nunique()} countries, {rdv['nace_code'].nunique()} sectors, "
+      f"{rdv['year'].min()}-{rdv['year'].max()}, {len(rdv)} rows")
 
-    print(f"\n{granularity} : {df['country_code'].nunique()} pays, {df['nace_code'].nunique()} secteurs, années {df['year'].min()}-{df['year'].max()}, {len(df)} lignes")
-    print(f"   pays sans indice de prix (volume = 0) : {no_index}")
-    if granularity == "56S":   # sanity check against the existing files
-        chk = df.merge(v_old, on=["year", "country_code", "nace_code"], suffixes=("", "_old")).merge(
-            q_old, on=["year", "country_code", "nace_code"], suffixes=("", "_oldq"))
-        print(f"   comparaison avec les fichiers existants ({len(chk)} lignes communes) : écart max valeur "
-              f"{(chk[COL_V] - chk[COL_V + '_old']).abs().max():.1e}, volume {(chk[COL_Q] - chk[COL_Q + '_oldq']).abs().max():.1e}")
-    else:
-        print("   attention : C31, C32 et J62 ne sont pas dans les mappings agg_rd_to_* (qui ont C31_C33 et J62_J63) : "
-              "leur R&D serait ignorée par le programme principal")
+# ---- c_s_t volume file ---------------------------------------------------------------------------------------------------
+tv = pd.read_csv(RD_DIR / "RDV_c_s_t.csv")
+year_cols = [c for c in tv.columns if c != "VAR"]
+country = tv["VAR"].str.split("_").str[1]
+factor = pd.DataFrame({c: pi.reindex(pd.MultiIndex.from_arrays([country, np.full(len(tv), int(c[:4]))])).to_numpy()
+                       for c in year_cols})
+no_defl = factor.isna().to_numpy() & (tv[year_cols].fillna(0).to_numpy() != 0)   # rows without deflator must be empty
+if no_defl.any():                                                              # (the file has empty "RW" rows)
+    raise SystemExit(f"no deflator for some c_s_t countries: {sorted(country[no_defl.any(axis=1)].unique())}")
+tq = tv.copy()
+tq[year_cols] = tv[year_cols].to_numpy() / factor.fillna(1.0).to_numpy()
+tq["VAR"] = tq["VAR"].str.replace(r"^RDV_", "RDQ_", regex=True)
+print(f"c_s_t: {country.nunique()} countries, {len(tv)} rows, {year_cols[0][:4]}-{year_cols[-1][:4]}")
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path_v = OUT_DIR / f"RDV_c_s{SUFFIX}{out_suffix}.csv"
-    path_q = OUT_DIR / f"RDQ_c_s{SUFFIX}{out_suffix}.csv"
-    df[["year", "country_code", "nace_code", COL_V]].to_csv(path_v, sep=",", index=False, encoding="utf-8")
-    df[["year", "country_code", "nace_code", COL_Q]].to_csv(path_q, sep=";", index=False, encoding="utf-8")
-    print("   écrits :", path_v.name, "|", path_q.name)
+
+# ---- comparison with the existing files ----------------------------------------------------------------------------------
+def compare_cs(new: pd.DataFrame, file: str, sep: str, col: str) -> None:
+    path = RD_DIR / file
+    if not path.exists():
+        print(f"  {file}: no existing file")
+        return
+    old = pd.read_csv(path, sep=sep)
+    m = new.merge(old, on=KEY, how="outer", suffixes=("_new", "_old"), indicator=True)
+    a, b = m[col + "_new"], m[col + "_old"]
+    rel = ((a - b).abs() / b.abs().where(b.abs() > 0)).groupby(m["country_code"]).max()
+    print(f"  {file}: rows {m['_merge'].value_counts().to_dict()}; max relative change by country (>0.01%):")
+    print("   ", {c: f"{r:.2%}" for c, r in rel.items() if r > 1e-4} or "none")
+    zero_old = m[(b == 0) & (a > 0)].groupby("country_code")["year"].agg(lambda s: f"{s.min()}-{s.max()}")
+    if len(zero_old):
+        print("    volume 0 in the existing file, positive now:", zero_old.to_dict())
+
+
+compare_cs(rdv, "RDV_c_s.csv", ",", COL_V)
+compare_cs(rdq, "RDQ_c_s.csv", ";", COL_Q)
+old_t = RD_DIR / "RDQ_c_s_t.csv"
+if old_t.exists():
+    o = pd.read_csv(old_t).set_index("VAR").reindex(tq["VAR"])[year_cols].to_numpy()
+    n = tq.set_index("VAR")[year_cols].to_numpy()
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rel = np.where(np.abs(o) > 0, np.abs(n - o) / np.abs(o), 0.0)
+    by_c = pd.Series(np.nan_to_num(rel).max(axis=1), index=country).groupby(level=0).max()
+    print("  RDQ_c_s_t.csv: max relative change by country (>0.01%):",
+          {c: f"{r:.2%}" for c, r in by_c.items() if r > 1e-4} or "none")
+
+# ---- write ---------------------------------------------------------------------------------------------------------------
+if WRITE:
+    rdv[KEY + [COL_V]].to_csv(RD_DIR / "RDV_c_s.csv", sep=",", index=False, encoding="utf-8")
+    rdq.to_csv(RD_DIR / "RDQ_c_s.csv", sep=";", index=False, encoding="utf-8")
+    tq.to_csv(RD_DIR / "RDQ_c_s_t.csv", index=False, encoding="utf-8")
+    print(f"written: RDV_c_s.csv, RDQ_c_s.csv, RDQ_c_s_t.csv in {RD_DIR}")
+else:
+    print("(comparison only, nothing written; add 'write' to write the files)")
