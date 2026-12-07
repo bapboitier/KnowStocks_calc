@@ -13,6 +13,9 @@ input/raw/*
 *.csv
 !input/R&D/*.csv
 !tests/**/*.csv
+!prep_RD_files/*.csv
+# raw BERD files (TWINRD), not redistributed
+prep_RD_files/*BERD_from_EUROSTAT_PREDICT*.csv
 
 # temporary files
 ~$*

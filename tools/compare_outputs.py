@@ -21,15 +21,16 @@ def read_any(path: Path) -> pd.DataFrame:
     """Reads a CSV written by the project whatever its layout (number of header rows / index columns guessed)."""
     with open(path, encoding="utf-8") as fh:
         head = [next(fh, "") for _ in range(4)]
-    first = head[0].rstrip("\n").split(";")
+    sep = ";" if head[0].count(";") >= head[0].count(",") else ","   # matrices: ";", knowledge panels: ","
+    first = head[0].rstrip("\n").split(sep)
     n_idx = sum(1 for v in first if v == "") or None
     for n_header in (3, 2, 1):
         try:
             if n_idx:
-                df = pd.read_csv(path, sep=";", header=list(range(n_header)), index_col=list(range(n_idx)))
+                df = pd.read_csv(path, sep=sep, header=list(range(n_header)), index_col=list(range(n_idx)))
             else:
-                df = pd.read_csv(path, sep=";")
-                ids = [c for c in df.columns if df[c].dtype == object]
+                df = pd.read_csv(path, sep=sep)
+                ids = [c for c in df.columns if df[c].dtype == object or str(c).lower() == "year"]
                 df = df.set_index(ids) if ids else df
             num = df.apply(pd.to_numeric, errors="coerce")
             if num.notna().values.any():
@@ -63,6 +64,9 @@ def main(argv=None):
     p.add_argument("--atol", type=float, default=1e-6)
     a = p.parse_args(argv)
     ref, new = Path(a.reference), Path(a.new)
+    for path, role in ((ref, "reference"), (new, "new")):
+        if not path.exists():
+            p.error(f"{role} folder or file not found: {path.resolve()}")
     pairs = [(ref, new)] if ref.is_file() else [(f, new / f.relative_to(ref)) for f in sorted(ref.rglob("*.csv"))]
 
     n_bad = n_missing = 0

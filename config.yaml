@@ -52,7 +52,7 @@ paths:
 raw_files:                  # relative to paths.raw; {year} is filled in automatically
   download: data_{base}     # temporary folder for EXIOBASE / FIGARO downloads (deleted after each year)
   oecd_icio: data_OECD_ICIO/{period}/{year}.csv   # {period} = 1995-2000_EXT, 2001-2005_EXT, ..., 2016-2022_EXT
-  gtap: V12APOW/V12APOW_MRIO_{year}/
+  gtap: data_GTAP/V12APOW_MRIO_{year}/
   kbar: all_kbar/Kbar_exio_v3_8_2_{year}_cfc_pxi.mat
   fdi: data_FDI/fdi_158_65.har
   citations: data_Patents_Citation/Fractional_Citations_6_yearlyCohorts_Of_CitingFam_backward_2012-2023.prefiltered.csv

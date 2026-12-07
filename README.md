@@ -49,7 +49,7 @@ KnowStocks_calc/
 ├─ input/raw/             raw databases, not tracked by git (see "Input data")
 ├─ output/                results, not tracked by git
 ├─ docs/                  method and code lists
-├─ prep/                  scripts used to build the R&D files (kept for documentation, see "Input data")
+├─ prep_RD_files/         scripts used to build the R&D files (kept for documentation, see "Input data")
 ├─ notebooks/             step-by-step example and figures
 ├─ tests/                 automatic checks (pytest)
 └─ tools/compare_outputs.py   comparison of two output folders
@@ -77,7 +77,7 @@ put them in `input/raw/` as follows (paths set by `raw_files` in `config.yaml`).
 | EXIOBASE, FIGARO | downloaded automatically by mario | `input/raw/data_<BASE>/` (temporary, deleted after each year) |
 | CAPITAL | EXIOBASE 3.8.2 (automatic) + Kbar, downloaded automatically from Zenodo record 7073276 when missing | `input/raw/all_kbar/Kbar_exio_v3_8_2_<year>_cfc_pxi.mat` |
 | OECD ICIO | manual (free; the OECD server refuses automated downloads): 2025 edition, extended version, zips `1995-2000_EXT`, `2001-2005_EXT`, `2006-2010_EXT`, `2011-2015_EXT`, `2016-2022_EXT` from https://www.oecd.org/en/data/datasets/inter-country-input-output-tables.html, each unzipped in its own folder | `input/raw/data_OECD_ICIO/<period>/<year>.csv`, e.g. `1995-2000_EXT/1995.csv` |
-| GTAP | proprietary (GTAP licence, not redistributable): copy the MRIO files of each period | `input/raw/V12APOW/V12APOW_MRIO_<period>/`, `<period>` = 2004, 2007, 2011, 2014, 2017, 2019, 2023 |
+| GTAP | proprietary (GTAP licence, not redistributable): copy the GTAP-Power MRIO files of each period (`GSDF.csv`, `GSDFEMI.csv`, `GSDFNRG.csv`, `GSDFSRCxDST.csv`, `GSDFXTAX.csv`) | `input/raw/data_GTAP/V12APOW_MRIO_<period>/`, `<period>` = 2004, 2007, 2011, 2014, 2017, 2019, 2023 |
 | FDI | manual: WTO trilateral FDI database, https://www.wto.org/english/res_e/reser_e/fdi_158_65.zip (unzip the `.har` file) | `input/raw/data_FDI/fdi_158_65.har` |
 | Patent citations | not public: the data are available on request from the authors | `input/raw/data_Patents_Citation/Fractional_Citations_6_yearlyCohorts_Of_CitingFam_backward_2012-2023.prefiltered.csv` |
 
@@ -90,10 +90,24 @@ doi:10.5281/zenodo.15776918; the updated version will be available online soon):
 | `RDQ_c_s_t.csv`, `RDV_c_s_t.csv` | same by technology, 2000–2021, manufacturing sectors and J62_J63 |
 | `RD_codes_definitions.xlsx` | definitions of the country, sector and technology codes (listed in [docs/codes.md](docs/codes.md)) |
 
-`RDV_c_s.csv` is the 56-sector BERD file of the TWINRD data (Eurostat PREDICT, completed). `prep/build_rd_files.py`
-recoded it and computed the volumes with a price index by country and year, and `prep/rebase_rd_volumes.py` re-based all
-volumes (including the files by technology) on 2020. These scripts need source files that are not in the repository;
-they are kept to document how the R&D files were built.
+`RDV_c_s.csv` is the 56-sector BERD file of the TWINRD data (Eurostat PREDICT, completed),
+`20250816_BERD_from_EUROSTAT_PREDICT_56S_AVG_1_Year_FINAL_A518_AJ592.csv`, with its sector codes recoded (`C10TC12` ->
+`C10_C12`). `prep_RD_files/build_rd_files.py` makes `RDV_c_s.csv`, `RDQ_c_s.csv` and `RDQ_c_s_t.csv` (volumes = values
+divided by the price index below); run it from the repository folder with `python prep_RD_files/build_rd_files.py`
+(comparison with the existing files) or `... write`. The BERD files are not redistributed (they are ignored by git):
+put them in `prep_RD_files/` to run the script.
+
+Price index of the volumes: GDP deflator of each country, in national currency, re-based to 2020 = 1, from
+`prep_RD_files/WorldBank_GDPDeflator_1995-2025.csv` (columns `country_code, year, gdp_deflator, source`; values as published, base
+year varying by country). Sources:
+
+* `WB_WDI`: World Bank, World Development Indicators, *GDP deflator (base year varies by country)*, indicator
+  `NY.GDP.DEFL.ZS`, last updated 11 November 2026, https://data.worldbank.org/indicator/NY.GDP.DEFL.ZS (CC BY 4.0):
+  the 44 countries of the R&D data except Taiwan, 1995–2025;
+* `IMF_WEO`: International Monetary Fund, World Economic Outlook database (dataset IMF.RES:WEO, version 9.0.0),
+  *Gross domestic product (GDP), Price deflator, Index*, series `TWN.NGDP_D.A`, extracted on 4 December 2026,
+  https://data.imf.org: Taiwan (not covered by the World Bank), 1995–2025 (base 2021 = 100; the latest years may be
+  IMF estimates).
 
 Coverage of the databases: EXIOBASE 1995–2022, FIGARO 2010–2022, OECD ICIO 1995–2022, GTAP 1995–2022 (nearest of the
 seven periods), CAPITAL 1995–2020, FDI and patent citations 1995–2022 (static weights applied to the R&D stocks of
