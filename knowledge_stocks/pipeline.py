@@ -116,10 +116,11 @@ def run_metrics(cfg, save: bool = True) -> dict:
             del db
             if base in ("EXIOBASE", "FIGARO", "CAPITAL"):
                 mrio.remove_folder(cfg.raw("download"))
-
-        if save and trade:
-            for label in stocks:   # same tables in every technology folder
-                trade.write(cfg.trade_dir(label), base)
+            if save and trade:
+                # written after every year (years already in the files are replaced, the others kept): a run stopped
+                # by an error keeps the trade / production tables of the years already done
+                for label in stocks:   # same tables in every technology folder
+                    trade.write(cfg.trade_dir(label), base)
 
     print("metrics: done")
     return output

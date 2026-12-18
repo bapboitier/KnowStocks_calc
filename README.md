@@ -94,9 +94,10 @@ doi:10.5281/zenodo.15776918; the updated version will be available online soon):
 | `RDQ_c_s_t.csv`, `RDV_c_s_t.csv` | same by technology, 2000–2021, manufacturing sectors and J62_J63 |
 | `RD_codes_definitions.xlsx` | definitions of the country, sector and technology codes (listed in [docs/codes.md](docs/codes.md)) |
 
-`RDV_c_s.csv` is the 56-sector BERD file of the TWINRD data (Eurostat PREDICT, completed),
-`20250816_BERD_from_EUROSTAT_PREDICT_56S_AVG_1_Year_FINAL_A518_AJ592.csv`, with its sector codes recoded (`C10TC12` ->
-`C10_C12`). `prep_RD_files/build_rd_files.py` makes `RDV_c_s.csv`, `RDQ_c_s.csv` and `RDQ_c_s_t.csv` (volumes = values
+`RDV_c_s.csv` is the 56-sector BERD file of the TWINRD data (Eurostat PREDICT, completed), December 2026 version
+(corrected and extended; "non-additive" completion, the closest to the raw data), `BERD_56S_non_additive_TWINRD_dec2026.csv`, with its sector
+codes recoded (`C10TC12` -> `C10_C12`). The previous version (November 2026) is kept locally in `input/R&D_nov26/`
+(not tracked by git). `prep_RD_files/build_rd_files.py` makes `RDV_c_s.csv`, `RDQ_c_s.csv` and `RDQ_c_s_t.csv` (volumes = values
 divided by the price index below); run it from the repository folder with `python prep_RD_files/build_rd_files.py`
 (comparison with the existing files) or `... write`. The BERD files are not redistributed (they are ignored by git):
 put them in `prep_RD_files/` to run the script.

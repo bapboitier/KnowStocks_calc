@@ -56,17 +56,48 @@ def remove_folder(path):
         shutil.rmtree(path, onexc=_force_remove)
 
 
+# waits (seconds) before each new attempt when Zenodo does not answer (HTTP 5xx / 429, time-out, lost connection)
+NETWORK_WAITS = (30, 60, 120, 300, 600, 900)
+
+
+def _network_error(exc) -> bool:
+    """True for a temporary failure of the server or of the connection (worth a new attempt)."""
+    try:
+        import requests
+    except ImportError:
+        return False
+    if isinstance(exc, (requests.exceptions.ConnectionError, requests.exceptions.Timeout,
+                        requests.exceptions.ChunkedEncodingError)):
+        return True
+    if isinstance(exc, requests.exceptions.HTTPError):
+        r = exc.response
+        return r is not None and (r.status_code >= 500 or r.status_code == 429)
+    return False
+
+
 def download_exiobase(mario, download: str, year: int, version: str | None, attempts: int = 5):
-    """mario.download_exiobase3 with a fix for Windows. After extracting the zip, mario moves the files out of the
-    single sub-folder IOT_<year>_ixi/IOT_<year>_ixi and deletes it; on Windows this deletion can fail with
-    'PermissionError: [WinError 5]' (folder still held by the antivirus or the indexer, or read-only). The files are
-    then already in place: the empty sub-folder is removed here (read-only flag cleared, a few retries) and the
-    download is complete."""
+    """mario.download_exiobase3 with two fixes.
+    1. Zenodo is sometimes unavailable for a while (HTTP 500 / 504, time-out): the download is tried again after the
+       waits of NETWORK_WAITS (about 33 minutes in all) before stopping.
+    2. Windows: after extracting the zip, mario moves the files out of the single sub-folder
+       IOT_<year>_ixi/IOT_<year>_ixi and deletes it; this deletion can fail with 'PermissionError: [WinError 5]'
+       (folder still held by the antivirus or the indexer, or read-only). The files are then already in place: the
+       empty sub-folder is removed here (read-only flag cleared, a few retries) and the download is complete."""
     target = os.path.join(download, f"IOT_{year}_ixi")
     nested = os.path.join(target, f"IOT_{year}_ixi")
     try:
-        mario.download_exiobase3(path=download, years=[year], table="IOT", system="ixi", version=version,
-                                 overwrite=True)
+        for wait in (*NETWORK_WAITS, None):
+            try:
+                mario.download_exiobase3(path=download, years=[year], table="IOT", system="ixi", version=version,
+                                         overwrite=True)
+                break
+            except PermissionError:
+                raise
+            except Exception as exc:
+                if wait is None or not _network_error(exc):
+                    raise
+                print(f"  EXIOBASE {year}: Zenodo not available ({exc}); new attempt in {wait} s", flush=True)
+                time.sleep(wait)
     except PermissionError as exc:
         if os.path.normcase(os.path.abspath(str(exc.filename or ""))) != os.path.normcase(os.path.abspath(nested)):
             raise

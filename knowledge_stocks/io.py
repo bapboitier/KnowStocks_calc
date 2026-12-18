@@ -63,11 +63,38 @@ def to_region_sector(m: pd.DataFrame, metric: str) -> pd.DataFrame:
     return m
 
 
+# waits (seconds) before each new attempt when the server refuses or does not answer for a while (HTTP 429 "too many
+# requests", HTTP 5xx, time-out, lost connection): about 33 minutes in all
+NETWORK_WAITS = (30, 60, 120, 300, 600, 900)
+
+
+def _temporary_error(exc) -> bool:
+    """True for a temporary refusal or failure of the server or of the connection (worth waiting and trying again)."""
+    import socket
+    import urllib.error
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 429 or exc.code >= 500
+    return isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError, socket.timeout))
+
+
+def _retry_after(exc) -> int | None:
+    """Delay asked by the server (Retry-After header, in seconds), if any."""
+    try:
+        return int(exc.headers.get("Retry-After"))
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
 def download_file(url: str, path, attempts: int = 3, label: str = "file"):
-    """Downloads `url` to `path` (written under a .part name first, so that a failed download leaves nothing)."""
+    """Downloads `url` to `path` (written under a .part name first, so that a failed download leaves nothing).
+    A temporary refusal of the server (HTTP 429 or 5xx, time-out, lost connection) is followed by new attempts after
+    the waits of NETWORK_WAITS (or the delay asked by the server, if longer); any other error is tried `attempts`
+    times in all, a few seconds apart."""
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     part = str(path) + ".part"
-    for k in range(1, attempts + 1):
+    waits = list(NETWORK_WAITS)
+    k = 0
+    while True:
         try:
             urllib.request.urlretrieve(url, part)
             os.replace(part, path)
@@ -75,6 +102,12 @@ def download_file(url: str, path, attempts: int = 3, label: str = "file"):
         except Exception as exc:
             if os.path.exists(part):
                 os.remove(part)
-            if k == attempts:
+            if _temporary_error(exc) and waits:
+                wait = max(waits.pop(0), min(_retry_after(exc) or 0, 3600))
+                print(f"  {label}: server not available ({exc}); new attempt in {wait} s", flush=True)
+                time.sleep(wait)
+                continue
+            k += 1
+            if k >= attempts:
                 raise RuntimeError(f"{label} download failed ({url}): {exc}") from exc
             time.sleep(3 * k)
